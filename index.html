@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DOSSIER 07 — LES HEURES EFFACÉES</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #07090f; color: #e2e8f0; min-height: 100vh; }
+    html[dir="rtl"] body { font-family: 'Cairo', 'Inter', sans-serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+    .font-letter { font-family: 'Cormorant Garamond', Georgia, serif; }
+    html[dir="rtl"] .font-letter { font-family: 'Amiri', 'Cairo', serif; }
+    .glass-card { background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.14); }
+    .dossier-glow { box-shadow: 0 0 35px rgba(245, 158, 11, 0.10); }
+    .letter-paper { background: linear-gradient(160deg, #171411 0%, #0d0b0a 100%); border: 1px solid rgba(245, 158, 11, 0.35); box-shadow: 0 0 60px rgba(245, 158, 11, 0.12); }
+    .pulse-dot { animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+    @keyframes pulse-ring { 0%, 100% { transform: scale(0.95); opacity: 0.9; } 50% { transform: scale(1.15); opacity: 0.4; } }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <div id="toast" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 hidden transition-all duration-300">
+    <div id="toast-inner" class="rounded-xl px-4 py-3 text-sm font-medium shadow-2xl border flex items-center gap-3"></div>
+  </div>
+
+  <div id="view-loading" class="min-h-screen flex flex-col items-center justify-center p-6">
+    <div class="w-12 h-12 border-4 border-amber-500/30 border-t-amber-500 rounded-full animate-spin mb-4"></div>
+    <p id="txt-loading" class="font-mono-code text-xs tracking-widest text-amber-400 uppercase">Connexion au Dossier 07...</p>
+  </div>
+
+  <!-- LOGIN -->
+  <div id="view-login" class="hidden min-h-screen flex flex-col items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-[#07090f] to-[#07090f]">
+    <div class="mb-5 inline-flex rounded-xl bg-slate-900/90 border border-slate-800 p-1 gap-1">
+      <button onclick="setLang('fr')" data-lang-btn="fr" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">FR</button>
+      <button onclick="setLang('en')" data-lang-btn="en" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">EN</button>
+      <button onclick="setLang('ar')" data-lang-btn="ar" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">العربية</button>
+    </div>
+
+    <div class="w-full max-w-md glass-card dossier-glow rounded-2xl p-6 sm:p-8">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 font-mono-code text-xs tracking-widest uppercase mb-4">
+          <span class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>
+          <span data-i18n="classified_access">Accès Classifié</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white" data-i18n="app_title">DOSSIER 07</h1>
+        <p class="font-mono-code text-xs sm:text-sm text-slate-400 tracking-widest uppercase mt-1" data-i18n="app_subtitle">Les Heures Effacées</p>
+      </div>
+
+      <form id="login-form" class="space-y-5">
+        <div>
+          <label class="block text-xs font-mono-code uppercase tracking-wider text-slate-400 mb-2" data-i18n="label_nickname">Pseudonyme</label>
+          <input id="login-nickname" type="text" required autocomplete="username" data-i18n-placeholder="placeholder_nickname"
+            class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+        </div>
+        <div>
+          <label class="block text-xs font-mono-code uppercase tracking-wider text-slate-400 mb-2" data-i18n="label_password">Mot de passe</label>
+          <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••"
+            class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+        </div>
+        <button id="login-btn" type="submit" data-i18n="btn_open_dossier"
+          class="w-full rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3.5 px-4 transition shadow-lg shadow-amber-500/20">
+          Ouvrir le Dossier
+        </button>
+      </form>
+      <p class="text-center text-xs text-slate-500 mt-6" data-i18n="first_login_hint"></p>
+    </div>
+  </div>
+
+  <!-- NICKNAME MODAL -->
+  <div id="modal-nickname" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md glass-card rounded-2xl p-6 sm:p-8 border-amber-500/30">
+      <p class="font-mono-code text-xs text-amber-400 uppercase tracking-widest mb-2" data-i18n="profile_init"></p>
+      <h2 class="text-xl font-bold text-white mb-2" data-i18n="choose_nickname_title"></h2>
+      <p class="text-sm text-slate-400 mb-5" data-i18n="choose_nickname_desc"></p>
+      <form id="nickname-form" class="space-y-4">
+        <input id="new-nickname" type="text" required minlength="3" maxlength="20" data-i18n-placeholder="placeholder_new_nick"
+          class="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-3 text-white focus:outline-none focus:border-amber-500" />
+        <button type="submit" data-i18n="btn_confirm_nick" class="w-full rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3 transition"></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- FINALE LETTER MODAL -->
+  <div id="modal-letter" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl letter-paper rounded-2xl p-6 sm:p-10 my-8 relative">
+      <button onclick="closeFinaleLetter()" class="absolute top-4 end-4 w-9 h-9 rounded-full bg-slate-900/80 border border-amber-500/30 text-amber-300 hover:bg-amber-500 hover:text-slate-950 transition flex items-center justify-center font-bold">✕</button>
+      <div id="letter-content-body"></div>
+    </div>
+  </div>
+
+  <!-- APP SHELL -->
+  <div id="view-app" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-30 glass-card border-b border-slate-800/80 px-4 py-3">
+      <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center font-mono-code font-bold text-amber-400 text-sm shrink-0">07</div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold text-white truncate" data-i18n="app_subtitle_upper"></h1>
+            <div class="flex items-center gap-2 text-xs">
+              <span id="header-nickname" class="text-amber-400 font-semibold truncate"></span>
+              <span class="text-slate-600">•</span>
+              <span id="header-role" class="font-mono-code text-slate-400 uppercase text-[11px]"></span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="inline-flex rounded-lg bg-slate-900 border border-slate-800 p-0.5">
+            <button onclick="setLang('fr')" data-lang-btn="fr" class="px-2 py-1 rounded-md text-[11px] font-bold transition">FR</button>
+            <button onclick="setLang('en')" data-lang-btn="en" class="px-2 py-1 rounded-md text-[11px] font-bold transition">EN</button>
+            <button onclick="setLang('ar')" data-lang-btn="ar" class="px-2 py-1 rounded-md text-[11px] font-bold transition">ع</button>
+          </div>
+          <button id="btn-logout" data-i18n="btn_logout" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition"></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-6">
+      <section id="finale-banner" class="rounded-2xl p-5 border transition-all"></section>
+
+      <!-- COLLECTIVE PROGRESS -->
+      <section class="glass-card rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <p class="font-mono-code text-[11px] uppercase tracking-widest text-amber-400" data-i18n="team_sync"></p>
+            <h2 class="text-lg font-bold text-white" data-i18n="team_progress_title"></h2>
+          </div>
+          <div id="team-stats-badge" class="font-mono-code text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300"></div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden mb-5 border border-slate-800">
+          <div id="team-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div id="team-players-grid" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5"></div>
+      </section>
+
+      <!-- SHARED DISCOVERY BOARD -->
+      <section class="glass-card rounded-2xl p-5 border border-emerald-500/20">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <p class="font-mono-code text-[11px] uppercase tracking-widest text-emerald-400" data-i18n="shared_tag"></p>
+            <h2 class="text-lg font-bold text-white" data-i18n="shared_board_title"></h2>
+          </div>
+          <span id="shared-count-badge" class="font-mono-code text-xs px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">0</span>
+        </div>
+        <p class="text-xs text-slate-400 mb-4" data-i18n="shared_board_desc"></p>
+        <div id="shared-board-list" class="space-y-2.5"></div>
+      </section>
+
+      <!-- PLAYER WORKSPACE -->
+      <section id="workspace-player" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="font-mono-code text-[11px] uppercase tracking-widest text-amber-400" data-i18n="confidential"></p>
+            <h2 class="text-xl font-bold text-white" data-i18n="my_private_missions"></h2>
+          </div>
+          <button onclick="refreshAll()" data-i18n="btn_refresh" class="text-xs font-mono-code text-slate-400 hover:text-amber-400 transition"></button>
+        </div>
+        <div id="player-missions-list" class="space-y-4"></div>
+      </section>
+
+      <!-- DIRECTOR WORKSPACE -->
+      <section id="workspace-director" class="hidden space-y-6">
+        <div class="flex gap-2 overflow-x-auto pb-1">
+          <button onclick="switchDirectorTab('missions')" id="tab-btn-missions" data-i18n="tab_missions" class="px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap"></button>
+          <button onclick="switchDirectorTab('create')" id="tab-btn-create" data-i18n="tab_create" class="px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap"></button>
+          <button onclick="switchDirectorTab('deps')" id="tab-btn-deps" data-i18n="tab_deps" class="px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap"></button>
+          <button onclick="switchDirectorTab('control')" id="tab-btn-control" data-i18n="tab_control" class="px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap"></button>
+        </div>
+
+        <div id="dir-tab-missions" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-bold text-white" data-i18n="all_missions"></h2>
+            <select id="filter-player" onchange="renderDirectorMissions()" class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs text-slate-200"></select>
+          </div>
+          <div id="director-missions-list" class="space-y-4"></div>
+        </div>
+
+        <div id="dir-tab-create" class="hidden glass-card rounded-2xl p-5 sm:p-6">
+          <h2 class="text-lg font-bold text-white mb-4" data-i18n="create_mission_title"></h2>
+          <form id="create-mission-form" class="space-y-4">
+            <div>
+              <label class="block text-xs font-mono-code uppercase text-slate-400 mb-1.5" data-i18n="assigned_agent"></label>
+              <select id="mission-player-select" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-3 text-white text-sm"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-mono-code uppercase text-slate-400 mb-1.5" data-i18n="mission_title_label"></label>
+              <input id="mission
