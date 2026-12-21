@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DOSSIER 07 — LES HEURES EFFACÉES</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #07090f;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+    html[dir="rtl"] body { font-family: 'Cairo', 'Inter', sans-serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', monospace; }
+    .font-letter { font-family: 'Cormorant Garamond', Georgia, serif; }
+    html[dir="rtl"] .font-letter { font-family: 'Amiri', 'Cairo', serif; }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+    .dossier-glow { box-shadow: 0 0 35px rgba(245, 158, 11, 0.10); }
+    .letter-paper {
+      background: linear-gradient(160deg, #171411 0%, #0d0b0a 100%);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      box-shadow: 0 0 60px rgba(245, 158, 11, 0.12), inset 0 0 40px rgba(245, 158, 11, 0.04);
+    }
+    .pulse-dot { animation: pulse-ring 2s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.9; }
+      50% { transform: scale(1.15); opacity: 0.4; }
+      100% { transform: scale(0.95); opacity: 0.9; }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <div id="toast" class="fixed top-4 right-4 left-4 sm:left-auto sm:w-96 z-50 hidden transition-all duration-300">
+    <div id="toast-inner" class="rounded-xl px-4 py-3 text-sm font-medium shadow-2xl border flex items-center gap-3"></div>
+  </div>
+
+  <div id="view-loading" class="min-h-screen flex flex-col items-center justify-center p-6">
+    <div class="w-12 h-12 border-4 border-amber-500/30 border-t-amber-500 rounded-full animate-spin mb-4"></div>
+    <p id="txt-loading" class="font-mono-code text-xs tracking-widest text-amber-400 uppercase">Connexion au Dossier 07...</p>
+  </div>
+
+  <div id="view-login" class="hidden min-h-screen flex flex-col items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-slate-900 via-[#07090f] to-[#07090f]">
+    <div class="mb-5 inline-flex rounded-xl bg-slate-900/90 border border-slate-800 p-1 gap-1">
+      <button onclick="setLang('fr')" data-lang-btn="fr" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">FR</button>
+      <button onclick="setLang('en')" data-lang-btn="en" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">EN</button>
+      <button onclick="setLang('ar')" data-lang-btn="ar" class="px-3 py-1.5 rounded-lg text-xs font-bold transition">العربية</button>
+    </div>
+
+    <div class="w-full max-w-md glass-card dossier-glow rounded-2xl p-6 sm:p-8">
+      <div class="text-center mb-8">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-400 font-mono-code text-xs tracking-widest uppercase mb-4">
+          <span class="w-2 h-2 rounded-full bg-amber-400 pulse-dot"></span>
+          <span data-i18n="classified_access">Accès Classifié</span>
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-white" data-i18n="app_title">DOSSIER 07</h1>
+        <p class="font-mono-code text-xs sm:text-sm text-slate-400 tracking-widest uppercase mt-1" data-i18n="app_subtitle">Les Heures Effacées</p>
+      </div>
+
+      <form id="login-form" class="space-y-5">
+        <div>
+          <label class="block text-xs font-mono-code uppercase tracking-wider text-slate-400 mb-2" data-i18n="label_nickname">Pseudonyme</label>
+          <input id="login-nickname" type="text" required autocomplete="username" data-i18n-placeholder="placeholder_nickname"
+            placeholder="Ex: Agent 01 ou Directeur"
+            class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition" />
+        </div>
+        <div>
+          <label class="block text-xs font-mono-code uppercase tracking-wider text-slate-400 mb-2" data-i18n="label_password">Mot de passe</label>
+          <input id="login-password" type="password" required autocomplete="current-password" placeholder="••••••••"
+            class="w-full rounded-xl bg-slate-950/80 border border-slate-700/80 px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition" />
+        </div>
+        <button id="login-btn" type="submit" data-i18n="btn_open_dossier"
+          class="w-full rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-bold py-3.5 px-4 transition shadow-lg shadow-amber-500/20">
+          Ouvrir le Dossier
+        </button>
+      </form>
+      <p class="text-center text-xs text-slate-500 mt-6" data-i18n="first_login_hint">
+        Première connexion ? Utilisez votre identifiant provisoire (Agent 01 à Agent 05).
+      </p>
+    </div>
+  </div>
+
+  <div id="modal-nickname" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md glass-card rounded-2xl p-6 sm:p-8 border-amber-500/30">
+      <p class="font-mono-code text-xs text-amber-400 uppercase tracking-widest mb-2" data-i18n="profile_init">Initialisation du profil</p>
+      <h2 class="text-xl font-bold text-white mb-2" data-i18n="choose_nickname_title">Choisissez votre pseudonyme</h2>
+      <p class="text-sm text-slate-400 mb-5" data-i18n="choose_nickname_desc">Ce nom sera visible par l'équipe et vous servira pour vos prochaines connexions.</p>
+      <form id="nickname-form" class="space-y-4">
+        <input id="new-nickname" type="text" required minlength="3" maxlength="20" data-i18n-placeholder="placeholder_new_nick"
+          placeholder="Votre pseudonyme (3 à 20 caractères)"
+          class="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-3 text-white focus:outline-none focus:border-amber-500" />
+        <button type="submit" data-i18n="btn_confirm_nick" class="w-full rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3 transition">
+          Confirmer mon pseudonyme
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div id="modal-letter" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-2xl letter-paper rounded-2xl p-6 sm:p-10 my-8 relative">
+      <button onclick="closeFinaleLetter()" class="absolute top-4 end-4 w-9 h-9 rounded-full bg-slate-900/80 border border-amber-500/30 text-amber-300 hover:bg-amber-500 hover:text-slate-950 transition flex items-center justify-center font-bold">✕</button>
+      <div id="letter-content-body"></div>
+    </div>
+  </div>
+
+  <div id="view-app" class="hidden min-h-screen flex flex-col">
+    <header class="sticky top-0 z-30 glass-card border-b border-slate-800/80 px-4 py-3">
+      <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center font-mono-code font-bold text-amber-400 text-sm shrink-0">07</div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold text-white truncate" data-i18n="app_subtitle_upper">LES HEURES EFFACÉES</h1>
+            <div class="flex items-center gap-2 text-xs">
+              <span id="header-nickname" class="text-amber-400 font-semibold truncate"></span>
+              <span class="text-slate-600">•</span>
+              <span id="header-role" class="font-mono-code text-slate-400 uppercase text-[11px]"></span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="inline-flex rounded-lg bg-slate-900 border border-slate-800 p-0.5">
+            <button onclick="setLang('fr')" data-lang-btn="fr" class="px-2 py-1 rounded-md text-[11px] font-bold transition">FR</button>
+            <button onclick="setLang('en')" data-lang-btn="en" class="px-2 py-1 rounded-md text-[11px] font-bold transition">EN</button>
+            <button onclick="setLang('ar')" data-lang-btn="ar" class="px-2 py-1 rounded-md text-[11px] font-bold transition">ع</button>
+          </div>
+          <button id="btn-logout" data-i18n="btn_logout" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border border-slate-700 transition">Quitter</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-6 space-y-6">
+      <section id="finale-banner" class="rounded-2xl p-5 border transition-all"></section>
+
+      <section class="glass-card rounded-2xl p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <p class="font-mono-code text-[11px] uppercase tracking-widest text-amber-400" data-i18n="team_sync">Synchronisation d'équipe</p>
+            <h2 class="text-lg font-bold text-white" data-i18n="team_progress_title">Progression Collective</h2>
+          </div>
+          <div id="team-stats-badge" class="font-mono-code text-xs px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-300"></div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-900 rounded-full overflow-hidden mb-5 border border-slate-800">
+          <div id="team-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <div id="team-players-grid" class="grid grid-cols-1 sm:grid-cols-5 gap-2.5"></div>
+      </section>
+
+      <section id="workspace-player" class="hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="font-mono-code text-[11px] uppercase tracking-widest text-amber-400" data-i18n="confidential">Confidentiel</p>
+            <h2 class="text-xl font-bold text-white" data-i18n="my_private_missions">Mes Missions Privées</h2>
+          </div>
+          <button onclick="refreshAll()" data-i18n="btn_refresh" class="text-xs font-mono-code text-slate-400 hover:text-amber-400 transition">↻ Actualiser</button>
+        </div>
+        <div id="player-missions-list" class="space-y-4"></div>
+      </section>
+
+      <section id="workspace-director" class="hidden space-y-6">
+        <div class="flex gap-2 overflow-x-auto pb-1">
+          <button onclick="switchDirectorTab('missions')" id="tab-btn-missions" data-i18n="tab_missions" class="px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap">Missions & Indices</button>
+          <button onclick="switchDirectorTab('create')" id="tab-btn-create" data-i18n="tab_create" class="px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap">+ Nouvelle Mission</button>
+          <button onclick="switchDirectorTab('deps')" id="tab-btn-deps" data-i18n="tab_deps" class="px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap">Dépendances</button>
+          <button onclick="switchDirectorTab('control')" id="tab-btn-control" data-i18n="tab_control" class="px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap">Contrôle Partie</button>
+        </div>
+
+        <div id="dir-tab-missions" class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-lg font-bold text-white" data-i18n="all_missions">Toutes les Missions</h2>
+            <select id="filter-player" onchange="renderDirectorMissions()" class="rounded-lg bg-slate-900 border border-slate-700 px-3 py-1.5 text-xs text-slate-200"></select>
+          </div>
+          <div id="director-missions-list" class="space-y-4"></div>
+        </div>
+
+        <div id="dir-tab-create" class="hidden glass-card rounded-2xl p-5 sm:p-6">
+          <h2 class="text-lg font-bold text-white mb-4" data-i18n="create_mission_title">Créer une Mission Privée</h2>
+          <form id="create-mission-form" class="space-y-4">
+            <div>
+              <label class="block text-xs font-mono-code uppercase text-slate-400 mb-1.5" data-i18n="assigned_agent">Agent assigné</label>
+              <select id="mission-player-select" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-3 text-white text-sm"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-mono-code uppercase text-slate-400 mb-1.5" data-i18n="mission_title_label">Titre de la mission</label>
+              <input id="mission-title" type="text" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-3 text-white text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-mono-code uppercase text-slate-400 mb-1.5" data-i18n="mission_desc_label">Description / Briefing</label>
+              <textarea id="mission-desc" rows="3" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-3 text-white text-sm"></textarea>
+            </div>
+            <label class="flex items-center gap-3 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 cursor-pointer">
+              <input id="mission-special" type="checkbox" class="w-4 h-4 accent-amber-500" />
+              <span class="text-sm text-amber-200 font-medium" data-i18n="special_mission_check">Mission Spéciale (requise parmi les 5 pour débloquer la Finale)</span>
+            </label>
+            <button type="submit" data-i18n="btn_save_mission" class="w-full rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3 transition">Enregistrer la mission</button>
+          </form>
+        </div>
+
+        <div id="dir-tab-deps" class="hidden space-y-5">
+          <div class="glass-card rounded-2xl p-5 sm:p-6">
+            <h2 class="text-lg font-bold text-white mb-2" data-i18n="link_missions_title">Relier deux missions</h2>
+            <p class="text-xs text-slate-400 mb-4" data-i18n="link_missions_desc">La mission verrouillée se débloquera automatiquement dès que la mission prérequise sera terminée.</p>
+            <form id="create-dep-form" class="space-y-4">
+              <div>
+                <label class="block text-xs font-mono-code uppercase text-slate-400 mb-1.5" data-i18n="mission_to_lock">Mission à verrouiller</label>
+                <select id="dep-target" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-3 text-white text-sm"></select>
+              </div>
+              <div>
+                <label class="block text-xs font-mono-code uppercase text-slate-400 mb-1.5" data-i18n="requires_completion_of">Nécessite la fin de</label>
+                <select id="dep-required" required class="w-full rounded-xl bg-slate-950 border border-slate-700 px-4 py-3 text-white text-sm"></select>
+              </div>
+              <button type="submit" data-i18n="btn_create_dep" class="w-full rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold py-3 transition">Créer la dépendance</button>
+            </form>
+          </div>
+          <div class="glass-card rounded-2xl p-5">
+            <h3 class="text-sm font-bold text-white mb-3" data-i18n="active_deps">Dépendances actives</h3>
+            <div id="director-deps-list" class="space-y-2"></div>
+          </div>
+        </div>
+
+        <div id="dir-tab-control" class="hidden glass-card rounded-2xl p-5 sm:p-6 space-y-5">
+          <h2 class="text-lg font-bold text-white" data-i18n="game_control_title">Contrôle de la Partie</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <button onclick="setGameStatus('preparation')" data-i18n="status_prep" class="p-3 rounded-xl border border-slate-700 bg-slate-900 hover:border-amber-500 text-sm font-medium">Préparation</button>
+            <button onclick="setGameStatus('active')" data-i18n="status_active" class="p-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 text-sm font-semibold">Partie Active</button>
+            <button onclick="setGameStatus('finished')" data-i18n="status_finished" class="p-3 rounded-xl border border-rose-500/40 bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 text-sm font-medium">Terminée</button>
+          </div>
+          <div class="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-white" data-i18n="manual_finale_title">Déblocage manuel de la Finale</p>
+              <p class="text-xs text-slate-400" data-i18n="manual_finale_desc">Par défaut, le serveur débloque la finale automatiquement à 5/5 missions spéciales.</p>
+            </div>
+            <button onclick="toggleFinaleManual()" data-i18n="btn_toggle_finale" class="px-4 py-2.5 rounded-xl bg-amber-500/20 border border-amber-500/50 text-amber-300 text-xs font-bold hover:bg-amber-500/30 transition">Basculer la Finale</button>
+          </div>
+          <div class="pt-4 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p class="text-sm font-semibold text-white" data-i18n="preview_letter_title">Aperçu de la Lettre Finale</p>
+              <p class="text-xs text-slate-400" data-i18n="preview_letter_desc">Réservé au Directeur pour relire la lettre avant la fin du jeu.</p>
+            </div>
+            <button onclick="openFinaleLetter()" data-i18n="btn_read_letter" class="px-4 py-2.5 rounded-xl bg-slate-800 border border-slate-600 text-slate-200 text-xs font-bold hover:bg-slate-700 transition">Lire la lettre</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://ihjeriwhjyvznjgokymr.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_yrNk604uHTeM4iQewAPJYg_hvuzdH-S';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+    const I18N = {
+      fr: {
+        loading: "Connexion au Dossier 07...", classified_access: "Accès Classifié", app_title: "DOSSIER 07",
+        app_subtitle: "Les Heures Effacées", app_subtitle_upper: "LES HEURES EFFACÉES", label_nickname: "Pseudonyme",
+        placeholder_nickname: "Ex: Agent 01 ou Directeur", label_password: "Mot de passe", btn_open_dossier: "Ouvrir le Dossier",
+        verifying: "Vérification...", first_login_hint: "Première connexion ? Utilisez votre identifiant provisoire (Agent 01 à Agent 05).",
+        profile_init: "Initialisation du profil", choose_nickname_title: "Choisissez votre pseudonyme",
+        choose_nickname_desc: "Ce nom sera visible par l'équipe et vous servira pour vos prochaines connexions.",
+        placeholder_new_nick: "Votre pseudonyme (3 à 20 caractères)", btn_confirm_nick: "Confirmer mon pseudonyme",
+        btn_logout: "Quitter", role_director: "DIRECTEUR", role_agent: "AGENT 0", team_sync: "Synchronisation d'équipe",
+        team_progress_title: "Progression Collective", missions_label: "missions", completed_short: "terminées",
+        special_tag: "★ SPÉCIALE", special_mission_tag: "★ Mission Spéciale", confidential: "Confidentiel",
+        my_private_missions: "Mes Missions Privées", btn_refresh: "↻ Actualiser", no_missions_player: "Aucune mission ne vous a encore été assignée.",
+        locked_mission_msg: "Cette mission est verrouillée. Elle se débloquera automatiquement lorsqu'un autre agent aura terminé sa mission liée.",
+        classified_clues: "Indices classifiés", btn_start_mission: "Démarrer la mission", btn_complete_mission: "✓ Valider la mission",
+        confirm_complete: "Confirmer la validation de cette mission ?", st_locked: "🔒 VERROUILLÉE", st_available: "● DISPONIBLE",
+        st_in_progress: "▶ EN COURS", st_completed: "✓ TERMINÉE", finale_unlocked_tag: "★ Protocole Final Débloqué (5/5)",
+        finale_unlocked_title: "L'ENVELOPPE SCELLÉE EST OUVERTE !", finale_unlocked_desc: "Les 5 missions spéciales sont accomplies. Découvrez ensemble la lettre finale de Dossier 07.",
+        btn_open_letter: "✉ Ouvrir la Lettre Finale", finale_locked_tag: "Enveloppe Scellée — Verrouillée",
+        finale_locked_title: "Protocole Final : Les Heures Effacées", finale_locked_desc: "Terminez les 5 missions spéciales des agents pour débloquer la lettre finale.",
+        specials_count: "SPÉCIALES", tab_missions: "Missions & Indices", tab_create: "+ Nouvelle Mission", tab_deps: "Dépendances",
+        tab_control: "Contrôle Partie", all_missions: "Toutes les Missions", all_agents: "Tous les agents",
+        create_mission_title: "Créer une Mission Privée", assigned_agent: "Agent assigné", mission_title_label: "Titre de la mission",
+        mission_desc_label: "Description / Briefing", special_mission_check: "Mission Spéciale (requise parmi les 5 pour débloquer la Finale)",
+        btn_save_mission: "Enregistrer la mission", link_missions_title: "Relier deux missions",
+        link_missions_desc: "La mission verrouillée se débloquera automatiquement dès que la mission prérequise sera terminée.",
+        mission_to_lock: "Mission à verrouiller", requires_completion_of: "Nécessite la fin de", btn_create_dep: "Créer la dépendance",
+        active_deps: "Dépendances actives", no_deps: "Aucune dépendance configurée.", requires_word: "nécessite", remove_word: "Retirer",
+        game_control_title: "Contrôle de la Partie", status_prep: "Préparation", status_active: "Partie Active", status_finished: "Terminée",
+        manual_finale_title: "Déblocage manuel de la Finale", manual_finale_desc: "Par défaut, le serveur débloque la finale automatiquement à 5/5 missions spéciales.",
+        btn_toggle_finale: "Basculer la Finale", preview_letter_title: "Aperçu de la Lettre Finale",
+        preview_letter_desc: "Réservé au Directeur pour relire la lettre avant la fin du jeu.", btn_read_letter: "Lire la lettre",
+        clues_word: "Indices", add_clue_btn: "+ Ajouter un indice", delete_short: "Suppr.",
+        letter_header: "Dossier 07 • Enveloppe Scellée Ouverte", letter_title: "Les Heures Retrouvées", letter_sub: "Archive Finale — 02h14",
+        letter_salutation: "À vous cinq, qui n'avez jamais cessé de chercher,",
+        letter_p1: "Si vous lisez ces lignes, c'est que les aiguilles ont enfin repris leur course. Les deux heures qui avaient disparu de la ville n'ont jamais été volées : elles avaient été mises à l'abri, fragment par fragment, en attendant que cinq regards différents acceptent de se faire confiance.",
+        letter_p2: "Chacun de vous détenait une pièce que les autres ne pouvaient pas voir. Une clé trouvée dans le silence d'une gare, une voix sauvée d'une bande effacée, un coffre ouvert à distance, un carnet déchiffré dans l'ombre, une fréquence captée au cœur de la nuit. Seul, personne ne pouvait ouvrir cette enveloppe. Ensemble, vous avez prouvé que la vérité appartient toujours à ceux qui avancent unis.",
+        letter_p3: "On croit souvent que le temps efface tout. Mais certaines heures — celles qu'on traverse côte à côte, à réfléchir, à douter, à rire et à ne rien lâcher — ne s'effacent jamais vraiment. Elles restent gravées bien après la fin de l'enquête.",
+        letter_p4: "Merci d'avoir donné vie au Dossier 07. Ce jeu est terminé, mais l'histoire que vous venez d'écrire ensemble ne fait que commencer.",
+        letter_sign1: "Avec toute ma gratitude,", letter_sign2: "Le Directeur — Dossier 07", letter_close: "Refermer l'enveloppe"
+      },
+      en: {
+        loading: "Connecting to Dossier 07...", classified_access: "Classified Access", app_title: "DOSSIER 07",
+        app_subtitle: "The Erased Hours", app_subtitle_upper: "THE ERASED HOURS", label_nickname: "Nickname",
+        placeholder_nickname: "Ex: Agent 01 or Directeur", label_password: "Password", btn_open_dossier: "Open Dossier",
+        verifying: "Verifying...", first_login_hint: "First login? Use your temporary ID (Agent 01 to Agent 05).",
+        profile_init: "Profile Setup", choose_nickname_title: "Choose your nickname",
+        choose_nickname_desc: "This name will be visible to the team and used for your future logins.",
+        placeholder_new_nick: "Your nickname (3 to 20 characters)", btn_confirm_nick: "Confirm my nickname",
+        btn_logout: "Log out", role_director: "DIRECTOR", role_agent: "AGENT 0", team_sync: "Team Synchronization",
+        team_progress_title: "Collective Progress", missions_label: "missions", completed_short: "completed",
+        special_tag: "★ SPECIAL", special_mission_tag: "★ Special Mission", confidential: "Confidential",
+        my_private_missions: "My Private Missions", btn_refresh: "↻ Refresh", no_missions_player: "No mission has been assigned to you yet.",
+        locked_mission_msg: "This mission is locked. It will unlock automatically once another agent completes their linked mission.",
+        classified_clues: "Classified Clues", btn_start_mission: "Start Mission", btn_complete_mission: "✓ Complete Mission",
+        confirm_complete: "Confirm completion of this mission?", st_locked: "🔒 LOCKED", st_available: "● AVAILABLE",
+        st_in_progress: "▶ IN PROGRESS", st_completed: "✓ COMPLETED", finale_unlocked_tag: "★ Final Protocol Unlocked (5/5)",
+        finale_unlocked_title: "THE SEALED ENVELOPE IS OPEN!", finale_unlocked_desc: "All 5 special missions are complete. Discover the final letter of Dossier 07 together.",
+        btn_open_letter: "✉ Open Final Letter", finale_locked_tag: "Sealed Envelope — Locked",
+        finale_locked_title: "Final Protocol: The Erased Hours", finale_locked_desc: "Complete all 5 agents' special missions to unlock the final letter.",
+        specials_count: "SPECIALS", tab_missions: "Missions & Clues", tab_create: "+ New Mission", tab_deps: "Dependencies",
+        tab_control: "Game Control", all_missions: "All Missions", all_agents: "All Agents",
+        create_mission_title: "Create a Private Mission", assigned_agent: "Assigned Agent", mission_title_label: "Mission Title",
+        mission_desc_label: "Description / Briefing", special_mission_check: "Special Mission (required among the 5 to unlock the Finale)",
+        btn_save_mission: "Save Mission", link_missions_title: "Link Two Missions",
+        link_missions_desc: "The locked mission will automatically unlock as soon as the required mission is completed.",
+        mission_to_lock: "Mission to lock", requires_completion_of: "Requires completion of", btn_create_dep: "Create Dependency",
+        active_deps: "Active Dependencies", no_deps: "No dependencies configured.", requires_word: "requires", remove_word: "Remove",
+        game_control_title: "Game Control", status_prep: "Preparation", status_active: "Active Game", status_finished: "Finished",
+        manual_finale_title: "Manual Finale Unlock", manual_finale_desc: "By default, the server unlocks the finale automatically at 5/5 special missions.",
+        btn_toggle_finale: "Toggle Finale", preview_letter_title: "Final Letter Preview",
+        preview_letter_desc: "Director-only preview to read the letter before the game ends.", btn_read_letter: "Read Letter",
+        clues_word: "Clues", add_clue_btn: "+ Add Clue", delete_short: "Del.",
+        letter_header: "Dossier 07 • Sealed Envelope Opened", letter_title: "The Found Hours", letter_sub: "Final Archive — 02:14 AM",
+        letter_salutation: "To the five of you, who never stopped searching,",
+        letter_p1: "If you are reading these lines, the clock hands have finally started moving again. The two hours that vanished from the city were never stolen: they were kept safe, fragment by fragment, waiting for five different perspectives to trust one another.",
+        letter_p2: "Each of you held a piece the others could not see. A key found in the silence of a station, a voice rescued from an erased tape, a safe opened from afar, a notebook deciphered in the shadows, a frequency caught in the dead of night. Alone, no one could open this envelope. Together, you proved that truth always belongs to those who stand united.",
+        letter_p3: "People often believe that time erases everything. Yet certain hours — the ones we live side by side, thinking, doubting, laughing, and never giving up — are never truly erased. They remain engraved long after the investigation ends.",
+        letter_p4: "Thank you for bringing Dossier 07 to life. This game is over, but the story you just wrote together has only just begun.",
+        letter_sign1: "With all my gratitude,", letter_sign2: "The Director — Dossier 07", letter_close: "Close Envelope"
+      },
+      ar: {
+        loading: "جارٍ الاتصال بالملف 07...", classified_access: "وصول سري للغاية", app_title: "الملف 07",
+        app_subtitle: "الساعات الممحوّة", app_subtitle_upper: "الساعات الممحوّة", label_nickname: "الاسم المستعار",
+        placeholder_nickname: "مثال: Agent 01 أو Directeur", label_password: "كلمة المرور", btn_open_dossier: "فتح الملف",
+        verifying: "جارٍ التحقق...", first_login_hint: "أول تسجيل دخول؟ استخدم المعرف المؤقت (Agent 01 إلى Agent 05).",
+        profile_init: "إعداد الملف الشخصي", choose_nickname_title: "اختر اسمك المستعار",
+        choose_nickname_desc: "سيظهر هذا الاسم للفريق وستستخدمه لتسجيل الدخول لاحقاً.",
+        placeholder_new_nick: "اسمك المستعار (من 3 إلى 20 حرفاً)", btn_confirm_nick: "تأكيد الاسم المستعار",
+        btn_logout: "خروج", role_director: "المدير", role_agent: "العميل 0", team_sync: "مزامنة الفريق",
+        team_progress_title: "التقدم الجماعي", missions_label: "مهام", completed_short: "مكتملة",
+        special_tag: "★ خاصة", special_mission_tag: "★ مهمة خاصة", confidential: "سري",
+        my_private_missions: "مهامي الخاصة", btn_refresh: "↻ تحديث", no_missions_player: "لم يتم تعيين أي مهمة لك بعد.",
+        locked_mission_msg: "هذه المهمة مقفلة. ستُفتح تلقائياً بمجرد أن ينهي عميل آخر مهمته المرتبطة بها.",
+        classified_clues: "الأدلة السرية", btn_start_mission: "بدء المهمة", btn_complete_mission: "✓ إتمام المهمة",
+        confirm_complete: "هل تؤكد إتمام هذه المهمة؟", st_locked: "🔒 مقفلة", st_available: "● متاحة",
+        st_in_progress: "▶ قيد التنفيذ", st_completed: "✓ مكتملة", finale_unlocked_tag: "★ تم فتح البروتوكول النهائي (5/5)",
+        finale_unlocked_title: "تم فتح الظرف المختوم!", finale_unlocked_desc: "أكتملت المهام الخاصة الخمس. اكتشفوا معاً الرسالة النهائية للملف 07.",
+        btn_open_letter: "✉ فتح الرسالة النهائية", finale_locked_tag: "الظرف المختوم — مقفل",
+        finale_locked_title: "البروتوكول النهائي: الساعات الممحوّة", finale_locked_desc: "أنهوا المهام الخاصة الخمس للعملاء لفتح الرسالة النهائية.",
+        specials_count: "مهام خاصة", tab_missions: "المهام والأدلة", tab_create: "+ مهمة جديدة", tab_deps: "الروابط",
+        tab_control: "إدارة اللعبة", all_missions: "جميع المهام", all_agents: "جميع العملاء",
+        create_mission_title: "إنشاء مهمة خاصة", assigned_agent: "العميل المعني", mission_title_label: "عنوان المهمة",
+        mission_desc_label: "الوصف / التعليمات", special_mission_check: "مهمة خاصة (مطلوبة ضمن المهام الـ 5 لفتح النهاية)",
+        btn_save_mission: "حفظ المهمة", link_missions_title: "ربط مهمتين",
+        link_missions_desc: "ستُفتح المهمة المقفلة تلقائياً فور إتمام المهمة المطلوبة.",
+        mission_to_lock: "المهمة المراد قفلها", requires_completion_of: "تتطلب إنهاء المهمة", btn_create_dep: "إنشاء الرابط",
+        active_deps: "الروابط النشطة", no_deps: "لا توجد روابط مبرمجة.", requires_word: "تتطلب", remove_word: "إزالة",
+        game_control_title: "التحكم في اللعبة", status_prep: "تحضير", status_active: "لعبة نشطة", status_finished: "منتهية",
+        manual_finale_title: "فتح النهاية يدوياً", manual_finale_desc: "افتراضياً، يفتح الخادم النهاية تلقائياً عند إتمام 5/5 مهام خاصة.",
+        btn_toggle_finale: "تبديل حالة النهاية", preview_letter_title: "معاينة الرسالة النهائية",
+        preview_letter_desc: "مخصصة للمدير لقراءة الرسالة قبل نهاية اللعبة.", btn_read_letter: "قراءة الرسالة",
+        clues_word: "الأدلة", add_clue_btn: "+ إضافة دليل", delete_short: "حذف",
+        letter_header: "الملف 07 • تم فتح الظرف المختوم", letter_title: "الساعات المستعادة", letter_sub: "الأرشيف النهائي — 02:14 فجراً",
+        letter_salutation: "إليكم أنتم الخمسة، يا من لم تتوقفوا عن البحث،",
+        letter_p1: "إذا كنتم تقرؤون هذه السطور، فذلك يعني أن عقارب الساعة قد عادت أخيراً للدوران. الساعتان اللتان اختفتا من المدينة لم تُسرقا أبداً؛ بل وُضعتا في مكان آمن، جزءاً تلو الآخر، بانتظار أن تثق خمس عيون مختلفة ببعضها البعض.",
+        letter_p2: "كان كل واحد منكم يحمل قطعة لا يستطيع الآخرون رؤيتها. مفتاح وُجد في صمت محطة، وصوت أُنقذ من شريط ممحوّ، وخزنة فُتحت عن بُعد، ودفتر فُكّت رموزه في الظل، وتردد التُقط في قلب الليل. بمفردكم، لم يكن أحد ليستطيع فتح هذا الظرف. ومعاً، أثبتم أن الحقيقة تنتمي دائماً لمن يتقدمون متحدين.",
+        letter_p3: "يظن الناس غالباً أن الزمن يمحو كل شيء. لكن بعض الساعات — تلك التي نعيشها جنباً إلى جنب، نفكر ونتساءل ونضحك ولا نستسلم — لا تُمحى حقاً أبداً. تبقى محفورة في الذاكرة طويلاً بعد انتهاء التحقيق.",
+        letter_p4: "شكراً لكم لأنكم منحتم الحياة للملف 07. لقد انتهت هذه اللعبة، لكن القصة التي كتبتموها معاً قد بدأت للتو.",
+        letter_sign1: "بكل امتناني وتقديري،", letter_sign2: "المدير — الملف 07", letter_close: "إغلاق الظرف"
+      }
+    };
+
+    const CONTENT_TR = {
+      "L'Horloge de la Gare Centrale": {
+        en: ["The Central Station Clock", "At 02:14, all station clocks froze. Inspect the main mechanism to find the object hidden by the watchman before his disappearance."],
+        ar: ["ساعة المحطة المركزية", "عند الساعة 02:14 توقفت جميع ساعات المحطة. افحص الآلية الرئيسية للعثور على الغرض الذي أخفاه الحارس قبل اختفائه."]
+      },
+      "Clé en laiton n°07": {
+        en: ["Brass Key #07", "A small key engraved 'CH-07' was hidden behind the minute hand. It likely opens a safe another agent must search."],
+        ar: ["مفتاح نحاسي رقم 07", "مفتاح صغير محفور عليه «CH-07» كان مخبأً خلف عقرب الدقائق. يبدو أنه يفتح خزنة يبحث عنها عميل آخر."]
+      },
+      "Les Bandes Effacées": {
+        en: ["The Erased Tapes", "District cameras lost two hours of footage. Analyze the backup audio tape to isolate the voice recorded at 02:37."],
+        ar: ["الأشرطة الممحوّة", "فقدت كاميرات الحي ساعتين من التسجيل. حلّل الشريط الصوتي الاحتياطي لعزل الصوت المسجل عند 02:37."]
+      },
+      "Fragment audio #02": {
+        en: ["Audio Fragment #02", "'...Do not look for what was stolen, look for what was meant to be protected. Frequency 107.4 will broadcast the rest...'"],
+        ar: ["مقطع صوتي #02", "«...لا تبحثوا عما سُرق، بل عما أُريد حمايته. التردد 107.4 سيبث البقية...»"]
+      },
+      "Le Carnet du Veilleur": {
+        en: ["The Watchman's Notebook", "A notebook with torn pages was found on the platform. Decipher the margin notes to identify the transmission code."],
+        ar: ["دفتر الحارس", "عُثر على دفتر بأوراق ممزقة على الرصيف. فكّ رموز الملاحظات الجانبية لتحديد رمز الإرسال."]
+      },
+      "Code de synchronisation": {
+        en: ["Synchronization Code", "On the last page: 'Five perspectives, one single truth. Radio code: 07-HEURES'."],
+        ar: ["رمز المزامنة", "في الصفحة الأخيرة: «خمس رؤى، حقيقة واحدة. رمز الراديو: 07-HEURES»."]
+      },
+      "Le Coffre de la Chambre 07": {
+        en: ["The Safe in Room 07", "A sealed safe awaits in Room 07 of the old hotel. Using the key found by Agent 01, open it and examine its contents."],
+        ar: ["خزنة الغرفة 07", "تنتظر خزنة مختومة في الغرفة 07 بالفندق القديم. باستخدام المفتاح الذي وجده العميل 01، افتحها وافحص محتواها."]
+      },
+      "Enveloppe scellée": {
+        en: ["Sealed Envelope", "Inside: a city map with five glowing points and the note 'The witness waits at point zero'."],
+        ar: ["ظرف مختوم", "بداخله: خريطة للمدينة عليها خمس نقاط مضيئة وعبارة «الشاهد ينتظر عند نقطة الصفر»."]
+      },
+      "La Fréquence Fantôme": {
+        en: ["The Phantom Frequency", "Using the frequency and code discovered by Agents 02 and 04, tune into the pirate broadcast aired during the erased hours."],
+        ar: ["التردد الشبحي", "باستخدام التردد والرمز اللذين اكتشفهما العميلان 02 و04، التقط البث السري الذي أُذيع خلال الساعات الممحوّة."]
+      },
+      "Transmission interceptée": {
+        en: ["Intercepted Transmission", "A calm voice repeats: 'The erased hours are not lost. They were kept safe for those who know how to unite.'"],
+        ar: ["إرسال معترض", "صوت هادئ يكرر: «الساعات الممحوّة لم تضع. لقد وُضعت في مأمن لمن يعرفون كيف يتحدون»."]
+      },
+      "Le Témoin Silencieux": {
+        en: ["The Silent Witness", "Go to point zero indicated by the Room 07 safe and reconstruct the first piece of the Erased Hours oath."],
+        ar: ["الشاهد الصامت", "توجه إلى نقطة الصفر المشار إليها في خزنة الغرفة 07 وأعد تركيب الجزء الأول من عهد الساعات الممحوّة."]
+      },
+      "Fragment I — Le Temps": {
+        en: ["Fragment I — Time", "'Clocks can be erased, never the moments that shaped us.'"],
+        ar: ["الجزء الأول — الزمن", "«يمكن محو الساعات، لكن لا يمكن أبداً محو اللحظات التي صنعتنا»."]
+      },
+      "La Photographie Brûlée": {
+        en: ["The Burned Photograph", "Restore the negative hidden behind the radio station discovered by Agent 05 to reveal the second piece of the dossier."],
+        ar: ["الصورة المحترقة", "رمّم الفيلم السالب المخبأ خلف محطة الراديو التي اكتشفها العميل 05 لكشف الجزء الثاني من الملف."]
+      },
+      "Fragment II — La Mémoire": {
+        en: ["Fragment II — Memory", "On the back of the photo: 'Five different paths leading to the very same moment.'"],
+        ar: ["الجزء الثاني — الذاكرة", "على ظهر الصورة: «خمسة دروب مختلفة تقود إلى اللحظة ذاتها»."]
+      },
+      "Le Mécanisme Secret": {
+        en: ["The Secret Mechanism", "Use the coordinates from the safe to reactivate the hidden pendulum and validate the third key of the final protocol."],
+        ar: ["الآلية السرية", "استخدم الإحداثيات من الخزنة لإعادة تشغيل البندول المخفي وتأكيد المفتاح الثالث للبروتوكول النهائي."]
+      },
+      "Fragment III — Le Lien": {
+        en: ["Fragment III — The Bond", "The pendulum resumes ticking: 'What is kept in secret always ends up uniting those who search together.'"],
+        ar: ["الجزء الثالث — الرابط", "يعود البندول للعمل: «ما يُحفظ في السر ينتهي دائماً بجمع أولئك الذين يبحثون معاً»."]
+      },
+      "La Carte des Heures Perdues": {
+        en: ["The Map of Lost Hours", "Connect the five landmarks from the watchman's notebook to trace the exact route of the two missing hours."],
+        ar: ["خريطة الساعات المفقودة", "اربط المعالم الخمسة من دفتر الحارس لرسم المسار الدقيق للساعتين المفقودتين."]
+      },
+      "Fragment IV — La Trace": {
+        en: ["Fragment IV — The Trace", "The line drawn on the map forms the number 07: 'Not a single step was in vain.'"],
+        ar: ["الجزء الرابع — الأثر", "الخط المرسوم على الخريطة يشكّل الرقم 07: «لم تكن أي خطوة بلا جدوى»."]
+      },
+      "Le Dernier Message": {
+        en: ["The Final Message", "Decrypt the last signal on frequency 107.4 to permanently open the sealed envelope of Dossier 07."],
+        ar: ["الرسالة الأخيرة", "فكّ تشفير الإشارة الأخيرة على التردد 107.4 لفتح الظرف المختوم للملف 07 نهائياً."]
+      },
+      "Fragment V — La Clé Finale": {
+        en: ["Fragment V — The Final Key", "'When all five voices have answered, the letter shall open.'"],
+        ar: ["الجزء الخامس — المفتاح النهائي", "«عندما تجيب الأصوات الخمسة، ستُفتح الرسالة»."]
+      }
+    };
+
+    let currentLang = localStorage.getItem('dossier07_lang') || 'fr';
+    let currentUser = null, currentProfile = null, currentGame = null;
+    let allPlayers = [], allMissions = [], allClues = [], allProgress = {}, allDeps = [];
+    let realtimeChannel = null, lastTeamData = null;
+
+    function t(key) { return (I18N[currentLang] && I18N[currentLang][key]) || I18N.fr[key] || key; }
+    function trContent(title, fallbackBody) {
+      if (currentLang === 'fr' || !CONTENT_TR[title]) return { title, body: fallbackBody };
+      const pair = CONTENT_TR[title][currentLang];
+      return pair ? { title: pair[0], body: pair[1] } : { title, body: fallbackBody };
+    }
+
+    function setLang(lang) {
+      currentLang = lang;
+      localStorage.setItem('dossier07_lang', lang);
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+      document.querySelectorAll('[data-lang-btn]').forEach(btn => {
+        const active = btn.getAttribute('data-lang-btn') === lang;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-md text-xs font-bold bg-amber-500 text-slate-950 transition'
+          : 'px-2.5 py-1 rounded-md text-xs font-bold text-slate-400 hover:text-white transition';
+      });
+      document.getElementById('txt-loading').textContent = t('loading');
+      document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.getAttribute('data-i18n')); });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-placeholder')); });
+      renderFinaleLetterBody();
+      if (currentProfile) {
+        document.getElementById('header-role').textContent = currentProfile.role === 'director' ? t('role_director') : `${t('role_agent')}${currentProfile.player_number}`;
+        if (lastTeamData) renderTeamProgress(lastTeamData);
+        if (currentProfile.role === 'director') { populateDirectorSelects(); renderDirectorMissions(); renderDirectorDeps(); }
+        else renderPlayerMissions();
+      }
+    }
+
+    function renderFinaleLetterBody() {
+      document.getElementById('letter-content-body').innerHTML = `
+        <div class="text-center border-b border-amber-500/20 pb-6 mb-6">
+          <p class="font-mono-code text-[11px] uppercase tracking-[0.2em] text-amber-400/90 mb-2">${t('letter_header')}</p>
+          <h2 class="font-letter text-3xl sm:text-4xl font-bold text-amber-100 tracking-wide">${t('letter_title')}</h2>
+          <p class="font-mono-code text-xs text-slate-400 mt-2">${t('letter_sub')}</p>
+        </div>
+        <div class="font-letter text-lg sm:text-xl leading-relaxed text-amber-50/90 space-y-5">
+          <p class="italic text-amber-300/90">${t('letter_salutation')}</p>
+          <p>${t('letter_p1')}</p><p>${t('letter_p2')}</p><p>${t('letter_p3')}</p><p>${t('letter_p4')}</p>
+        </div>
+        <div class="mt-8 pt-6 border-t border-amber-500/20 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <p class="font-letter italic text-amber-300 text-xl">${t('letter_sign1')}</p>
+            <p class="font-mono-code text-xs uppercase tracking-widest text-slate-400 mt-1">${t('letter_sign2')}</p>
+          </div>
+          <button onclick="closeFinaleLetter()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wider transition">${t('letter_close')}</button>
+        </div>`;
+    }
+
+    function showToast(msg, type = 'info') {
+      const toast = document.getElementById('toast'), inner = document.getElementById('toast-inner');
+      const styles = { success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200', error: 'bg-rose-950/95 border-rose-500/50 text-rose-200', info: 'bg-slate-900/95 border-amber-500/50 text-amber-200' };
+      inner.className = `rounded-xl px-4 py-3 text-sm font-medium shadow-2xl border flex items-center gap-3 ${styles[type] || styles.info}`;
+      inner.textContent = msg; toast.classList.remove('hidden');
+      clearTimeout(window._toastTimer); window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 4000);
+    }
+
+    function escapeHtml(str) { return !str ? '' : String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+    function showView(viewId) { ['view-loading', 'view-login', 'view-app'].forEach(id => document.getElementById(id).classList.toggle('hidden', id !== viewId)); }
+    function openFinaleLetter() { renderFinaleLetterBody(); document.getElementById('modal-letter').classList.remove('hidden'); }
+    function closeFinaleLetter() { document.getElementById('modal-letter').classList.add('hidden'); }
+
+    async function initApp() {
+      setLang(currentLang);
+      const { data: { session } } = await sb.auth.getSession();
+      if (session?.user) { currentUser = session.user; await loadAuthenticatedApp(); }
+      else showView('view-login');
+    }
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const nickname = document.getElementById('login-nickname').value.trim();
+      const password = document.getElementById('login-password').value;
+      const btn = document.getElementById('login-btn');
+      btn.disabled = true; btn.textContent = t('verifying');
+      try {
+        const { data: email, error: rpcErr } = await sb.rpc('resolve_login_email', { p_nickname: nickname });
+        if (rpcErr || !email) throw new Error('Pseudonyme introuvable / Nickname not found.');
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw new Error('Mot de passe incorrect / Wrong password.');
+        currentUser = data.user; await loadAuthenticatedApp();
+      } catch (err) { showToast(err.message || 'Error', 'error'); }
+      finally { btn.disabled = false; btn.textContent = t('btn_open_dossier'); }
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      if (realtimeChannel) sb.removeChannel(realtimeChannel);
+      await sb.auth.signOut(); currentUser = null; currentProfile = null; showView('view-login');
+    });
+
+    document.getElementById('nickname-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const newNick = document.getElementById('new-nickname').value.trim();
+      const { data, error } = await sb.rpc('set_my_nickname', { p_nickname: newNick });
+      if (error) return showToast(error.message, 'error');
+      document.getElementById('modal-nickname').classList.add('hidden');
+      showToast(`${data} ✓`, 'success'); await loadAuthenticatedApp();
+    });
+
+    async function loadAuthenticatedApp() {
+      const { data: profile, error } = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
+      if (error || !profile) { showToast('Profile not found.', 'error'); return showView('view-login'); }
+      currentProfile = profile;
+      document.getElementById('header-nickname').textContent = profile.nickname;
+      document.getElementById('header-role').textContent = profile.role === 'director' ? t('role_director') : `${t('role_agent')}${profile.player_number}`;
+      if (profile.role === 'player' && !profile.nickname_set) document.getElementById('modal-nickname').classList.remove('hidden');
+      document.getElementById('workspace-player').classList.toggle('hidden', profile.role !== 'player');
+      document.getElementById('workspace-director').classList.toggle('hidden', profile.role !== 'director');
+      if (profile.role === 'director') switchDirectorTab('missions');
+      showView('view-app'); await refreshAll(); setupRealtime();
+    }
+
+    function setupRealtime() {
+      if (realtimeChannel) sb.removeChannel(realtimeChannel);
+      realtimeChannel = sb.channel('dossier-07-live')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'games' }, () => refreshAll())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'missions' }, () => refreshAll())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'clues' }, () => refreshAll())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'player_progress' }, () => refreshAll())
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => refreshAll())
+        .subscribe();
+    }
+
+    async function refreshAll() {
+      const { data: games } = await sb.from('games').select('*').limit(1);
+      currentGame = games?.[0] || null;
+      if (currentGame) {
+        const { data: teamData } = await sb.rpc('get_team_progress', { p_game_id: currentGame.id });
+        if (teamData) { lastTeamData = teamData; renderTeamProgress(teamData); }
+      } else renderFinaleBanner(false, 0);
+
+      const [mRes, cRes, pRes] = await Promise.all([
+        sb.from('missions').select('*').order('created_at', { ascending: true }),
+        sb.from('clues').select('*').order('created_at', { ascending: true }),
+        sb.from('player_progress').select('*')
+      ]);
+      allMissions = mRes.data || []; allClues = cRes.data || []; allProgress = {};
+      (pRes.data || []).forEach(p => { allProgress[p.mission_id] = p; });
+
+      if (currentProfile.role === 'director') {
+        const [profRes, depRes] = await Promise.all([
+          sb.from('profiles').select('*').eq('role', 'player').order('player_number'),
+          sb.from('mission_dependencies').select('*')
+        ]);
+        allPlayers = profRes.data || []; allDeps = depRes.data || [];
+        populateDirectorSelects(); renderDirectorMissions(); renderDirectorDeps();
+      } else renderPlayerMissions();
+    }
+
+    function renderFinaleBanner(unlocked, specialCompleted) {
+      const el = document.getElementById('finale-banner');
+      if (unlocked) {
+        el.className = 'rounded-2xl p-5 border bg-amber-950/35 border-amber-500/60 shadow-lg shadow-amber-500/10';
+        el.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-4"><div><span class="font-mono-code text-xs uppercase tracking-widest text-amber-400">${t('finale_unlocked_tag')}</span><h2 class="text-xl font-bold text-white mt-1">${t('finale_unlocked_title')}</h2><p class="text-sm text-amber-100/80 mt-1">${t('finale_unlocked_desc')}</p></div><button onclick="openFinaleLetter()" class="px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wider shadow-lg shadow-amber-500/20 transition">${t('btn_open_letter')}</button></div>`;
+      } else {
+        el.className = 'rounded-2xl p-5 border bg-slate-900/60 border-slate-800';
+        el.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-3"><div><span class="font-mono-code text-xs uppercase tracking-widest text-slate-500">${t('finale_locked_tag')}</span><h2 class="text-base sm:text-lg font-bold text-slate-200 mt-0.5">${t('finale_locked_title')}</h2><p class="text-xs text-slate-400 mt-1">${t('finale_locked_desc')}</p></div><span class="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-amber-400 font-mono-code font-bold text-xs">${specialCompleted || 0} / 5 ${t('specials_count')}</span></div>`;
+      }
+    }
+
+    function renderTeamProgress(data) {
+      renderFinaleBanner(data.finale_unlocked, data.special_completed);
+      const pct = data.total_missions > 0 ? Math.round((data.completed_missions / data.total_missions) * 100) : 0;
+      document.getElementById('team-progress-bar').style.width = `${pct}%`;
+      document.getElementById('team-stats-badge').textContent = `${data.completed_missions} / ${data.total_missions} ${t('missions_label')} (${pct}%)`;
+      document.getElementById('team-players-grid').innerHTML = (data.players || []).map(p => `
+        <div class="rounded-xl p-3 bg-slate-950/70 border ${p.special_done ? 'border-emerald-500/40' : 'border-slate-800'}">
+          <div class="flex items-center justify-between mb-1"><span class="font-mono-code text-[10px] text-slate-500">${t('role_agent')}${p.player_number}</span>${p.special_done ? `<span class="text-[10px] text-emerald-400 font-bold">${t('special_tag')}</span>` : ''}</div>
+          <p class="text-sm font-semibold text-white truncate">${escapeHtml(p.nickname)}</p>
+          <p class="text-xs text-slate-400 mt-1 font-mono-code">${p.completed}/${p.total} ${t('completed_short')}</p>
+        </div>`).join('');
+    }
+
+    function getStatusBadge(st) {
+      const map = {
+        locked: `<span class="px-2.5 py-1 rounded-md bg-slate-800 text-slate-400 font-mono-code text-[11px]">${t('st_locked')}</span>`,
+        available: `<span class="px-2.5 py-1 rounded-md bg-amber-500/15 text-amber-400 border border-amber-500/30 font-mono-code text-[11px]">${t('st_available')}</span>`,
+        in_progress: `<span class="px-2.5 py-1 rounded-md bg-sky-500/15 text-sky-400 border border-sky-500/30 font-mono-code text-[11px]">${t('st_in_progress')}</span>`,
+        completed: `<span class="px-2.5 py-1 rounded-md bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-mono-code text-[11px]">${t('st_completed')}</span>`
+      };
+      return map[st] || map.locked;
+    }
+
+    function renderPlayerMissions() {
+      const container = document.getElementById('player-missions-list');
+      if (allMissions.length === 0) { container.innerHTML = `<div class="glass-card rounded-2xl p-8 text-center text-slate-400 text-sm">${t('no_missions_player')}</div>`; return; }
+      container.innerHTML = allMissions.map(m => {
+        const st = allProgress[m.id]?.status || 'locked', clues = allClues.filter(c => c.mission_id === m.id), trM = trContent(m.title, m.description);
+        return `
+          <div class="glass-card rounded-2xl p-5 border ${m.is_special ? 'border-amber-500/40' : 'border-slate-800'}">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+              <div>${m.is_special ? `<span class="inline-block font-mono-code text-[10px] uppercase tracking-widest text-amber-400 mb-1">${t('special_mission_tag')}</span>` : ''}<h3 class="text-lg font-bold text-white">${escapeHtml(trM.title)}</h3></div>
+              ${getStatusBadge(st)}
+            </div>
+            ${st === 'locked' ? `<p class="text-sm text-slate-500 italic">${t('locked_mission_msg')}</p>` : `
+              <p class="text-sm text-slate-300 leading-relaxed whitespace-pre-line mb-4">${escapeHtml(trM.body)}</p>
+              ${clues.length > 0 ? `<div class="space-y-2 mb-4"><p class="font-mono-code text-[11px] uppercase text-amber-400">${t('classified_clues')} (${clues.length})</p>${clues.map(c => { const trC = trContent(c.title, c.content); return `<div class="rounded-xl bg-slate-950/80 border border-slate-800 p-3.5"><p class="text-xs font-bold text-amber-300 mb-1">${escapeHtml(trC.title)}</p><p class="text-sm text-slate-300 whitespace-pre-line">${escapeHtml(trC.body)}</p></div>`; }).join('')}</div>` : ''}
+              <div class="flex flex-wrap gap-2 pt-2">
+                ${st === 'available' ? `<button onclick="playerStartMission('${m.id}')" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition">${t('btn_start_mission')}</button>` : ''}
+                ${(st === 'available' || st === 'in_progress') ? `<button onclick="playerCompleteMission('${m.id}')" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">${t('btn_complete_mission')}</button>` : ''}
+              </div>`}
+          </div>`;
+      }).join('');
+    }
+
+    async function playerStartMission(missionId) { const { error } = await sb.rpc('start_my_mission', { p_mission_id: missionId }); if (error) showToast(error.message, 'error'); else { showToast('✓', 'info'); refreshAll(); } }
+    async function playerCompleteMission(missionId) {
+      if (!confirm(t('confirm_complete'))) return;
+      const { data, error } = await sb.rpc('complete_my_mission', { p_mission_id: missionId });
+      if (error) showToast(error.message, 'error');
+      else { if (data?.finale_unlocked) { showToast(t('finale_unlocked_title'), 'success'); openFinaleLetter(); } else showToast('✓', 'success'); refreshAll(); }
+    }
+
+    function switchDirectorTab(tab) {
+      ['missions', 'create', 'deps', 'control'].forEach(tName => {
+        document.getElementById(`dir-tab-${tName}`).classList.toggle('hidden', tName !== tab);
+        document.getElementById(`tab-btn-${tName}`).className = tName === tab ? 'px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap bg-amber-500 text-slate-950' : 'px-4 py-2 rounded-xl text-sm font-semibold transition whitespace-nowrap bg-slate-900 text-slate-300 border border-slate-800 hover:border-slate-600';
+      });
+    }
+
+    function populateDirectorSelects() {
+      const playerOpts = allPlayers.map(p => `<option value="${p.id}">${t('role_agent')}${p.player_number} — ${escapeHtml(p.nickname)}</option>`).join('');
+      document.getElementById('mission-player-select').innerHTML = playerOpts;
+      const filterEl = document.getElementById('filter-player'), currentVal = filterEl.value;
+      filterEl.innerHTML = `<option value="all">${t('all_agents')}</option>` + playerOpts;
+      filterEl.value = currentVal || 'all';
+      const missionOpts = allMissions.map(m => { const pl = allPlayers.find(p => p.id === m.assigned_to), trM = trContent(m.title, m.description); return `<option value="${m.id}">[A0${pl?.player_number || '?'}] ${escapeHtml(trM.title)}</option>`; }).join('');
+      document.getElementById('dep-target').innerHTML = missionOpts; document.getElementById('dep-required').innerHTML = missionOpts;
+    }
+
+    function renderDirectorMissions() {
+      const filter = document.getElementById('filter-player').value, list = filter === 'all' ? allMissions : allMissions.filter(m => m.assigned_to === filter);
+      const container = document.getElementById('director-missions-list');
+      if (list.length === 0) { container.innerHTML = `<div class="glass-card rounded-2xl p-8 text-center text-slate-400 text-sm">${t('no_missions_player')}</div>`; return; }
+      container.innerHTML = list.map(m => {
+        const pl = allPlayers.find(p => p.id === m.assigned_to), st = allProgress[m.id]?.status || 'locked', clues = allClues.filter(c => c.mission_id === m.id), trM = trContent(m.title, m.description);
+        return `
+          <div class="glass-card rounded-2xl p-5 border ${m.is_special ? 'border-amber-500/40' : 'border-slate-800'}">
+            <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+              <div><span class="font-mono-code text-xs text-amber-400">${t('role_agent')}${pl?.player_number || '?'} • ${escapeHtml(pl?.nickname || '')}</span>${m.is_special ? `<span class="mx-2 text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold">${t('special_tag')}</span>` : ''}<h3 class="text-base font-bold text-white mt-0.5">${escapeHtml(trM.title)}</h3></div>
+              <div class="flex items-center gap-2">
+                <select onchange="directorSetStatus('${m.id}', this.value)" class="rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1 text-xs text-slate-200">
+                  <option value="locked" ${st==='locked'?'selected':''}>${t('st_locked')}</option><option value="available" ${st==='available'?'selected':''}>${t('st_available')}</option><option value="in_progress" ${st==='in_progress'?'selected':''}>${t('st_in_progress')}</option><option value="completed" ${st==='completed'?'selected':''}>${t('st_completed')}</option>
+                </select>
+                <button onclick="directorDeleteMission('${m.id}')" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 text-xs">${t('delete_short')}</button>
+              </div>
+            </div>
+            <p class="text-xs text-slate-300 whitespace-pre-line mb-4">${escapeHtml(trM.body)}</p>
+            <div class="border-t border-slate-800/80 pt-3 space-y-2">
+              <div class="flex items-center justify-between"><span class="font-mono-code text-[11px] uppercase text-slate-400">${t('clues_word')} (${clues.length})</span><button onclick="directorAddClue('${m.id}')" class="text-xs text-amber-400 hover:underline font-medium">${t('add_clue_btn')}</button></div>
+              ${clues.map(c => { const trC = trContent(c.title, c.content); return `<div class="rounded-lg bg-slate-950/70 border border-slate-800 p-2.5 flex items-start justify-between gap-2"><div><p class="text-xs font-bold text-amber-300">${escapeHtml(trC.title)}</p><p class="text-xs text-slate-400 whitespace-pre-line">${escapeHtml(trC.body)}</p></div><button onclick="directorDeleteClue('${c.id}')" class="text-[11px] text-rose-400 hover:underline shrink-0">✕</button></div>`; }).join('')}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    document.getElementById('create-mission-form').addEventListener('submit', async (e) => {
+      e.preventDefault(); if (!currentGame) return;
+      const { error } = await sb.from('missions').insert({ game_id: currentGame.id, assigned_to: document.getElementById('mission-player-select').value, title: document.getElementById('mission-title').value.trim(), description: document.getElementById('mission-desc').value.trim(), is_special: document.getElementById('mission-special').checked });
+      if (error) showToast(error.message, 'error'); else { e.target.reset(); showToast('✓', 'success'); switchDirectorTab('missions'); refreshAll(); }
+    });
+
+    async function directorSetStatus(missionId, status) { const { error } = await sb.from('player_progress').update({ status, completed_at: status === 'completed' ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq('mission_id', missionId); if (error) showToast(error.message, 'error'); else { showToast('✓', 'success'); refreshAll(); } }
+    async function directorDeleteMission(missionId) { if (!confirm('Supprimer / Delete ?')) return; const { error } = await sb.from('missions').delete().eq('id', missionId); if (error) showToast(error.message, 'error'); else { showToast('✓', 'info'); refreshAll(); } }
+    async function directorAddClue(missionId) { const title = prompt('Title / Titre :'); if (!title) return; const content = prompt('Content / Contenu :'); if (!content) return; const { error } = await sb.from('clues').insert({ mission_id: missionId, title: title.trim(), content: content.trim() }); if (error) showToast(error.message, 'error'); else { showToast('✓', 'success'); refreshAll(); } }
+    async function directorDeleteClue(clueId) { const { error } = await sb.from('clues').delete().eq('id', clueId); if (error) showToast(error.message, 'error'); else { showToast('✓', 'info'); refreshAll(); } }
+
+    document.getElementById('create-dep-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const mission_id = document.getElementById('dep-target').value, required_mission_id = document.getElementById('dep-required').value;
+      if (mission_id === required_mission_id) return showToast('Invalid dependency.', 'error');
+      const { error } = await sb.from('mission_dependencies').insert({ mission_id, required_mission_id });
+      if (error) showToast(error.message, 'error'); else { showToast('✓', 'success'); refreshAll(); }
+    });
+
+    function renderDirectorDeps() {
+      const container = document.getElementById('director-deps-list');
+      if (allDeps.length === 0) { container.innerHTML = `<p class="text-xs text-slate-500">${t('no_deps')}</p>`; return; }
+      container.innerHTML = allDeps.map(d => {
+        const mTarget = allMissions.find(m => m.id === d.mission_id), mReq = allMissions.find(m => m.id === d.required_mission_id);
+        return `<div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-950 border border-slate-800 text-xs"><span><strong class="text-amber-300">${escapeHtml(mTarget ? trContent(mTarget.title, '').title : '?')}</strong> ${t('requires_word')} <strong class="text-emerald-300">${escapeHtml(mReq ? trContent(mReq.title, '').title : '?')}</strong></span><button onclick="directorDeleteDep('${d.mission_id}', '${d.required_mission_id}')" class="text-rose-400 hover:underline">${t('remove_word')}</button></div>`;
+      }).join('');
+    }
+
+    async function directorDeleteDep(missionId, reqId) { const { error } = await sb.from('mission_dependencies').delete().match({ mission_id: missionId, required_mission_id: reqId }); if (error) showToast(error.message, 'error'); else { showToast('✓', 'info'); refreshAll(); } }
+    async function setGameStatus(status) { if (!currentGame) return; const { error } = await sb.from('games').update({ status }).eq('id', currentGame.id); if (error) showToast(error.message, 'error'); else { showToast('✓', 'success'); refreshAll(); } }
+    async function toggleFinaleManual() { if (!currentGame) return; const next = !currentGame.finale_unlocked; const { error } = await sb.from('games').update({ finale_unlocked: next }).eq('id', currentGame.id); if (error) showToast(error.message, 'error'); else { showToast('✓', 'info'); refreshAll(); } }
+
+    initApp();
+  </script>
+</body>
+</html>
